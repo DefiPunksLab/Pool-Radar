@@ -1,0 +1,633 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DeFi.Punks Pool Radar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap">
+<style>
+/* Layout: painel escuro neon DeFi.Punks. Abas Pools / Hash Report / Carteira, tabelas largas rolam dentro do próprio container. */
+:root{
+  --bg:#070a0d;--card:#111820;--border:#1c2733;--deep:#0a1520;
+  --green:#00ff88;--red:#ff3355;--amber:#ffaa00;
+  --blue:#00aaff;--purple:#aa55ff;--cyan:#00eeff;
+  --text:#c8d8e8;--muted:#7a90a2;--white:#ffffff;
+  --f-display:'Orbitron','Segoe UI',sans-serif;
+  --f-body:'Rajdhani','Segoe UI',sans-serif;
+  --f-mono:'Share Tech Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--f-body);font-size:15px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+button,input,select{font-family:inherit;color:inherit}
+.shell{max-width:1080px;margin:0 auto}
+
+/* APP CHROME */
+.top{padding:22px 0 16px;border-bottom:1px solid var(--border);position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.top::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),var(--cyan),var(--green),transparent)}
+.brand .k{font-family:var(--f-display);font-size:10px;font-weight:700;letter-spacing:4px;color:var(--green)}
+.brand h1{font-family:var(--f-display);font-size:26px;font-weight:900;color:var(--white);letter-spacing:3px;line-height:1.1;margin-top:5px}
+.brand h1 span{color:var(--green)}
+.brand p{font-size:12px;color:var(--muted);letter-spacing:2px;margin-top:5px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:9px 14px;font-family:var(--f-display);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);cursor:pointer}
+.tab:hover{color:var(--text);border-color:#2a3a4a}
+.tab[aria-selected="true"]{color:var(--green);border-color:var(--green);background:#071510}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.stamp{margin-top:14px;background:#1a1200;border:1px solid #4a3800;border-radius:5px;padding:9px 14px;display:flex;gap:9px;align-items:center;font-family:var(--f-mono);font-size:11px;letter-spacing:.5px;color:var(--amber)}
+.stamp i{width:7px;height:7px;border-radius:50%;background:var(--amber);flex-shrink:0;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.stamp i{animation:none}}
+.view{padding-top:18px}
+
+/* FILTERS */
+.bar{display:flex;flex-wrap:wrap;gap:14px 22px;margin-bottom:14px;align-items:flex-end}
+.grp{min-width:0}
+.grp>label,.grp>.lbl{display:block;font-family:var(--f-mono);font-size:10px;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{background:var(--deep);border:1px solid var(--border);border-radius:3px;padding:5px 10px;font-family:var(--f-mono);font-size:11px;color:var(--muted);cursor:pointer;letter-spacing:.5px}
+.chip:hover{color:var(--text)}
+.chip[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan);background:#001a2a}
+select,input[type=text],input[type=number]{background:var(--deep);border:1px solid var(--border);border-radius:3px;padding:6px 9px;font-family:var(--f-mono);font-size:12px;color:var(--text)}
+select{padding-right:6px}
+
+/* TILES */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.met{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:11px;text-align:center;min-width:0}
+.ml2{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;font-family:var(--f-mono)}
+.mv2{font-family:var(--f-display);font-size:16px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.mc{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* TABLES */
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:6px;background:var(--card)}
+.pt{width:100%;border-collapse:collapse;font-size:12px;min-width:720px}
+.pt th{color:var(--muted);font-size:10px;text-align:left;padding:8px 9px;border-bottom:1px solid var(--border);font-family:var(--f-mono);font-weight:400;letter-spacing:1px;white-space:nowrap}
+.pt td{padding:8px 9px;border-bottom:1px solid #0f1820;font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt tr:last-child td{border-bottom:0}
+.pt .num{text-align:right}
+.pt th.num{text-align:right}
+.report .pt{min-width:0}
+.report .pt th,.report .pt td{padding:6px 6px;font-size:11px}
+.r1{color:var(--green)} .r2{color:var(--cyan)} .r3{color:var(--amber)}
+.pos{color:var(--green)} .neg{color:var(--red)} .warn{color:var(--amber)}
+.dim{color:var(--muted)} .wh{color:var(--white)} .c2{color:var(--cyan)}
+.a-WBTC{color:var(--amber)} .a-ETH{color:var(--cyan)} .a-SOL{color:var(--green)} .a-HYPE{color:var(--blue)} .a-RWA{color:var(--purple)}
+
+/* BADGES */
+.b{display:inline-block;padding:2px 7px;border-radius:3px;font-size:10px;font-family:var(--f-mono);letter-spacing:.5px}
+.bg2{background:#001f10;color:var(--green);border:1px solid #003a20}
+.ba2{background:#201000;color:var(--amber);border:1px solid #402a00}
+.br3{background:#200008;color:var(--red);border:1px solid #400015}
+.bc2{background:#001a2a;color:var(--cyan);border:1px solid #003050}
+.bd2{background:#111820;color:var(--muted);border:1px solid var(--border)}
+.note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+
+/* INDICADORES DE MERCADO */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px}
+.mgrid label{display:block;font-family:var(--f-mono);font-size:10px;color:var(--muted);margin-bottom:4px;letter-spacing:.5px}
+.mgrid input{width:100%}
+.fng-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;position:relative;margin:26px 0 6px}
+.fng-bar i{display:block;height:100%}
+.fng-pin,.alt-pin{position:absolute;top:-17px;transform:translateX(-50%);font-family:var(--f-display);font-size:12px;font-weight:700;color:#fff;text-align:center;line-height:1}
+.fng-pin::after,.alt-pin::after{content:'';display:block;width:2px;height:20px;background:#fff;margin:2px auto 0}
+.fng-lbl{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:9px;color:var(--muted);margin-bottom:10px}
+.hm{overflow-x:auto;margin-bottom:4px}
+.hm-in{min-width:520px}
+.hm-row{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.hm-c{border-radius:3px;padding:7px 2px;text-align:center;font-family:var(--f-mono);font-size:10px;color:#fff;border:1px solid transparent;min-width:0}
+.hm-c small{display:block;font-size:9px;color:var(--text);opacity:.85;margin-top:3px}
+.hm-c.now{border-color:var(--cyan);background:#001a2a;color:var(--cyan)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-family:var(--f-mono);font-size:10px;color:var(--muted);margin:6px 0 12px}
+.alt-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;position:relative;margin:26px 0 6px}
+.alt-bar i{display:block;height:100%}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* BUTTONS */
+.btn{background:#071510;border:1px solid var(--green);color:var(--green);border-radius:4px;padding:9px 16px;font-family:var(--f-display);font-size:11px;font-weight:700;letter-spacing:2px;cursor:pointer}
+.btn:hover{background:#0a2416}
+.btn.sec2{border-color:var(--cyan);color:var(--cyan);background:#001a2a}
+.btn[disabled]{opacity:.45;cursor:default}
+
+/* PARAMS */
+details.params{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+details.params summary{cursor:pointer;font-family:var(--f-display);font-size:11px;letter-spacing:2px;color:var(--cyan)}
+.pgrid{display:grid;grid-template-columns:90px repeat(5,minmax(0,1fr));gap:8px;margin-top:12px;align-items:center;min-width:560px}
+.pgrid .h{font-family:var(--f-mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+.pgrid input{width:100%}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.msg{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+
+/* WALLET */
+.wform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.wform input{flex:1 1 320px;min-width:0;padding:10px 12px;font-size:13px}
+.err{color:var(--red);font-family:var(--f-mono);font-size:12px;margin:6px 0}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:13px;min-width:0}
+.sh{font-family:var(--f-display);font-size:10px;font-weight:700;color:var(--green);letter-spacing:3px;padding-bottom:9px;border-bottom:1px solid var(--border);margin:18px 0 12px;display:flex;align-items:center;gap:7px}
+.sh::before,.st::before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%;flex-shrink:0;box-shadow:0 0 5px currentColor}
+.cr{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cn{font-size:11px;color:var(--muted);width:96px;flex-shrink:0;font-family:var(--f-mono)}
+.ct{flex:1;height:6px;background:#18252f;border-radius:3px;overflow:hidden;min-width:0}
+.cf{height:100%;border-radius:3px}
+.cv2{font-size:11px;font-family:var(--f-mono);width:128px;text-align:right;flex-shrink:0;white-space:nowrap}
+
+/* REPORT (base do modelo Hash Report DeFi.Punks NEO) */
+.report{max-width:700px;margin:0 auto;border:1px solid var(--border);background:var(--bg)}
+.hdr{background:#050810;padding:28px 24px 22px;border-bottom:1px solid var(--border);position:relative}
+.hdr::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),var(--cyan),var(--green),transparent)}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.logo-punk{font-family:var(--f-display);font-size:10px;font-weight:700;letter-spacing:4px;color:var(--green)}
+.logo-hash{font-family:var(--f-display);font-size:28px;font-weight:900;color:#fff;letter-spacing:3px;line-height:1;margin-top:4px}
+.logo-hash span{color:var(--green)}
+.logo-sub{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:5px}
+.logo-date{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:1px;margin-top:3px}
+.hdr-neo{font-family:var(--f-display);font-size:9px;letter-spacing:3px;color:var(--green);opacity:.7;padding-top:4px;white-space:nowrap}
+.ab{border-radius:5px;padding:9px 14px;margin:6px 24px 0;display:flex;align-items:center;gap:9px}
+.ab.first{margin-top:10px}
+.ab.g{background:#0a1a0a;border:1px solid #1a4020;color:var(--green)}
+.ab.w{background:#1a1200;border:1px solid #4a3800;color:var(--amber)}
+.ab.r2{background:#15060a;border:1px solid #5a1020;color:var(--red)}
+.ad{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:currentColor;animation:blink 1.2s ease-in-out infinite}
+.at{font-family:var(--f-mono);font-size:11px;letter-spacing:.5px}
+.sec{padding:14px 24px 0}
+.st{font-family:var(--f-display);font-size:10px;font-weight:700;color:var(--green);letter-spacing:3px;padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:13px;display:flex;align-items:center;gap:7px}
+.st.c{color:var(--cyan)}.st.a{color:var(--amber)}.st.p{color:var(--purple)}
+.rcard{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:13px;margin-bottom:10px}
+.exec{font-size:13px;line-height:1.8}
+.exec strong{color:var(--cyan)}
+.ib{padding:8px;background:var(--deep);border-radius:4px;font-size:11px;color:var(--muted);margin-top:8px;line-height:1.7}
+.ib.g{background:#071510;border:1px solid #1a4020}
+.sep{font-size:11px;color:var(--muted);font-family:var(--f-mono);margin:10px 0 7px}
+.sc3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:8px;text-align:center;min-width:0}
+.sn{font-size:10px;color:var(--muted);font-family:var(--f-mono);letter-spacing:1px;margin-bottom:3px}
+.sr{font-size:11px;color:var(--cyan);font-family:var(--f-mono)}
+.ft{border-top:1px solid var(--border);margin-top:24px;padding:15px 24px;font-family:var(--f-mono);font-size:10px;color:var(--muted);line-height:1.8;letter-spacing:.5px}
+.ns{font-family:var(--f-display);font-size:9px;color:var(--green);letter-spacing:2px;margin-top:8px}
+@media (max-width:520px){.sc3{grid-template-columns:1fr}.hdr-neo{display:none}.sec,.hdr{padding-left:16px;padding-right:16px}.ab{margin-left:16px;margin-right:16px}.ft{padding-left:16px;padding-right:16px}}
+</style>
+
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="k">⬡ DEFI.PUNKS™</div>
+      <h1>POOL <span>RADAR</span></h1>
+      <p>Pools de liquidez, Hash Report e carteira dos clientes</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Áreas do app">
+      <button class="tab" role="tab" id="t-pools" data-tab="pools" aria-selected="true">POOLS</button>
+      <button class="tab" role="tab" id="t-report" data-tab="report" aria-selected="false">HASH REPORT</button>
+      <button class="tab" role="tab" id="t-carteira" data-tab="carteira" aria-selected="false">CARTEIRA</button>
+    </nav>
+  </header>
+  <div class="stamp"><i></i><span>PROTÓTIPO // DADOS DE EXEMPLO. As três áreas funcionam, mas os números ainda não vêm das DEXs ao vivo.</span></div>
+
+  <main>
+    <!-- POOLS -->
+    <section class="view" id="v-pools">
+      <div class="bar">
+        <div class="grp"><span class="lbl">Ativo</span><div class="chips" id="f-asset"></div></div>
+        <div class="grp"><span class="lbl">DEX</span><div class="chips" id="f-dex"></div></div>
+        <div class="grp"><label for="f-tvl">TVL mínimo</label>
+          <select id="f-tvl"><option value="0">Qualquer</option><option value="1">$1M</option><option value="5">$5M</option><option value="20">$20M</option></select></div>
+        <div class="grp"><label for="f-sort">Ordenar por</label>
+          <select id="f-sort"><option value="apr">APR real</option><option value="vt">Vol/TVL</option><option value="tvl">TVL</option><option value="fees">Fees 24h</option></select></div>
+      </div>
+      <div class="tiles" id="p-tiles"></div>
+      <div class="scroll"><table class="pt" id="p-table"></table></div>
+      <p class="note">APR real = (fees 24h ÷ TVL) × 365, com fees 24h = volume 24h × taxa da pool. É uma estimativa para o range inteiro e não considera concentração de liquidez, impermanent loss nem incentivos. Pools com TVL abaixo de $2M recebem o aviso LIQ. BAIXA.</p>
+    </section>
+
+    <!-- REPORT -->
+    <section class="view" id="v-report" hidden>
+      <details class="params">
+        <summary>PARÂMETROS DE PREÇO E MÉDIAS MÓVEIS (valores de exemplo, edite)</summary>
+        <div class="scroll" style="margin-top:10px;border:0;background:none"><div class="pgrid" id="pgrid"></div></div>
+        <p class="note">Os cenários de range do relatório usam estes níveis: Conservador MM 1200 a MM 100, Moderado MM 50 a MM 100, Agressivo MM 21 a MM 100.</p>
+      </details>
+      <details class="params">
+        <summary>INDICADORES DE MERCADO (valores de exemplo, edite)</summary>
+        <div class="mgrid" id="mgrid"></div>
+        <p class="note">Fear &amp; Greed, Altcoin Season, Open Interest, funding e market cap de stablecoins são editáveis. O heatmap de liquidação usa os preços do bloco acima como referência. O ranking de chains por fees é fixo neste protótipo. Na versão conectada, tudo vem de DefiLlama, Artemis, CoinGlass e Blockchaincenter.</p>
+      </details>
+      <div class="actions">
+        <button class="btn" id="b-gen">GERAR HASH REPORT</button>
+        <button class="btn sec2" id="b-dl">BAIXAR .HTML</button>
+        <span class="msg" id="r-msg"></span>
+      </div>
+      <div class="report" id="report"></div>
+    </section>
+
+    <!-- CARTEIRA -->
+    <section class="view" id="v-carteira" hidden>
+      <form class="wform" id="w-form" autocomplete="off">
+        <label for="w-addr" class="lbl" style="width:100%;font-family:var(--f-mono);font-size:10px;letter-spacing:1.5px;color:var(--muted)">ENDEREÇO DA CARTEIRA DO CLIENTE (0x… para Ethereum e HyperEVM, ou endereço Solana)</label>
+        <input type="text" id="w-addr" spellcheck="false" placeholder="Cole o endereço aqui">
+        <button class="btn" type="submit">RASTREAR</button>
+      </form>
+      <div class="chips" id="w-recent" style="margin-bottom:6px"></div>
+      <div class="chips" style="margin-bottom:8px"><button class="chip" type="button" id="ex-evm">Exemplo EVM</button><button class="chip" type="button" id="ex-sol">Exemplo Solana</button></div>
+      <div class="err" id="w-err" role="alert"></div>
+      <div id="w-out"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- DADOS DE EXEMPLO (valores em milhões de USD) ---------- */
+var POOLS=[
+ {pair:'ETH/USDC',dex:'Uniswap',chain:'Ethereum',fee:0.05,tvl:55.4,vol:92.4,assets:['ETH'],px:'ETH'},
+ {pair:'ETH/USDT',dex:'Uniswap',chain:'Ethereum',fee:0.05,tvl:21.8,vol:30.1,assets:['ETH'],px:'ETH'},
+ {pair:'WBTC/USDT',dex:'Uniswap',chain:'Ethereum',fee:0.05,tvl:12.9,vol:20.2,assets:['WBTC'],px:'WBTC'},
+ {pair:'WBTC/USDC',dex:'Uniswap',chain:'Ethereum',fee:0.30,tvl:28.6,vol:14.7,assets:['WBTC'],px:'WBTC'},
+ {pair:'WBTC/ETH',dex:'Uniswap',chain:'Ethereum',fee:0.05,tvl:50.0,vol:33.5,assets:['WBTC','ETH'],px:'WBTC'},
+ {pair:'NVDAon/USDC',dex:'Uniswap',chain:'Ethereum',fee:0.30,tvl:1.1,vol:0.9,assets:['RWA'],px:'NVDAon'},
+ {pair:'TSLAon/USDC',dex:'Uniswap',chain:'Ethereum',fee:0.30,tvl:0.9,vol:0.6,assets:['RWA'],px:'TSLAon'},
+ {pair:'SOL/USDC',dex:'Raydium',chain:'Solana',fee:0.04,tvl:18.2,vol:96.4,assets:['SOL'],px:'SOL'},
+ {pair:'SOL/USDT',dex:'Raydium',chain:'Solana',fee:0.02,tvl:6.4,vol:21.8,assets:['SOL'],px:'SOL'},
+ {pair:'cbBTC/SOL',dex:'Raydium',chain:'Solana',fee:0.16,tvl:5.6,vol:3.0,assets:['WBTC','SOL'],px:'cbBTC'},
+ {pair:'TSLAx/USDC',dex:'Raydium',chain:'Solana',fee:0.25,tvl:2.2,vol:2.9,assets:['RWA'],px:'TSLAx'},
+ {pair:'NVDAx/USDC',dex:'Raydium',chain:'Solana',fee:0.25,tvl:1.8,vol:1.9,assets:['RWA'],px:'NVDAx'},
+ {pair:'SPYx/USDC',dex:'Raydium',chain:'Solana',fee:0.05,tvl:3.4,vol:2.6,assets:['RWA'],px:'SPYx'},
+ {pair:'SOL/USDC',dex:'Meteora',chain:'Solana',fee:0.04,tvl:22.6,vol:118.0,assets:['SOL'],px:'SOL'},
+ {pair:'SOL/USDT',dex:'Meteora',chain:'Solana',fee:0.05,tvl:4.1,vol:9.8,assets:['SOL'],px:'SOL'},
+ {pair:'cbBTC/USDC',dex:'Meteora',chain:'Solana',fee:0.10,tvl:3.3,vol:4.4,assets:['WBTC'],px:'cbBTC'},
+ {pair:'TSLAx/USDC',dex:'Meteora',chain:'Solana',fee:0.30,tvl:1.4,vol:2.4,assets:['RWA'],px:'TSLAx'},
+ {pair:'HYPE/USDT0',dex:'ProjectX',chain:'HyperEVM',fee:0.05,tvl:9.7,vol:31.5,assets:['HYPE'],px:'HYPE'},
+ {pair:'HYPE/USDC',dex:'ProjectX',chain:'HyperEVM',fee:0.30,tvl:4.8,vol:7.9,assets:['HYPE'],px:'HYPE'},
+ {pair:'UBTC/HYPE',dex:'ProjectX',chain:'HyperEVM',fee:0.30,tvl:3.9,vol:5.2,assets:['WBTC','HYPE'],px:'UBTC'},
+ {pair:'UETH/HYPE',dex:'ProjectX',chain:'HyperEVM',fee:0.30,tvl:2.7,vol:3.1,assets:['ETH','HYPE'],px:'UETH'},
+ {pair:'USOL/HYPE',dex:'ProjectX',chain:'HyperEVM',fee:0.30,tvl:1.9,vol:2.4,assets:['SOL','HYPE'],px:'USOL'}
+];
+POOLS.forEach(function(p){
+  p.fees=p.vol*p.fee/100;            /* milhões/dia */
+  p.apr=p.fees/p.tvl*365*100;        /* % ao ano */
+  p.vt=p.vol/p.tvl;
+  p.primary=p.assets[0];
+});
+var ASSETS=['WBTC','ETH','SOL','HYPE','RWA'];
+var DEXES=['Uniswap','Raydium','ProjectX','Meteora'];
+var ASSET_LABEL={WBTC:'WBTC',ETH:'ETH',SOL:'SOL',HYPE:'HYPE',RWA:'RWA (ações)'};
+var params={
+ WBTC:{p:91000,m21:88000,m50:85000,m100:96000,m1200:64000},
+ ETH:{p:3100,m21:3000,m50:2900,m100:3350,m1200:2400},
+ SOL:{p:140,m21:135,m50:128,m100:150,m1200:105},
+ HYPE:{p:32,m21:30,m50:28,m100:36,m1200:20}
+};
+var STOCK_PX={NVDAon:190,NVDAx:190,TSLAon:340,TSLAx:340,SPYx:690};
+function tokenPx(sym){
+  if(STOCK_PX[sym]) return STOCK_PX[sym];
+  var m={ETH:'ETH',UETH:'ETH',WBTC:'WBTC',cbBTC:'WBTC',UBTC:'WBTC',SOL:'SOL',USOL:'SOL',HYPE:'HYPE'};
+  return params[m[sym]||'ETH'].p;
+}
+
+/* ---------- formatação ---------- */
+var nf=function(n,d){return n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})};
+function usdM(m){ if(m>=1) return '$'+nf(m,m>=10?1:2)+'M'; if(m>=0.001) return '$'+nf(m*1000,0)+'K'; return '$'+nf(m*1e6,0); }
+function usd(n){ if(Math.abs(n)>=1e6) return '$'+nf(n/1e6,2)+'M'; return '$'+nf(n,0); }
+function px(n){ return '$'+nf(n,n<100?2:0); }
+function pc(n){ return nf(n,2)+'%'; }
+function status(p){
+  if(p.vt>=2) return ['TOP PICK ★','bg2'];
+  if(p.vt>=1) return ['ATIVO ↑','bg2'];
+  if(p.vt>=0.5) return ['MODERADO','ba2'];
+  return ['BAIXO','bd2'];
+}
+function pairHtml(p){ return '<span class="a-'+esc(p.primary==='cbBTC'||p.assets[0]==='WBTC'?'WBTC':p.assets[0])+'">'+esc(p.pair)+'</span>'; }
+function rankCls(i){ return i===0?'r1':i===1?'r2':i===2?'r3':'dim'; }
+
+/* ---------- abas ---------- */
+var TABS=['pools','report','carteira'];
+function showTab(name){
+  if(TABS.indexOf(name)<0) name='pools';
+  TABS.forEach(function(t){
+    $('v-'+t).hidden=(t!==name);
+    $('t-'+t).setAttribute('aria-selected',String(t===name));
+  });
+}
+TABS.forEach(function(t){ $('t-'+t).addEventListener('click',function(){ showTab(t); try{history.replaceState(null,'','#'+t);}catch(e){} }); });
+window.addEventListener('hashchange',function(){ showTab(location.hash.slice(1)); });
+
+/* ---------- POOLS ---------- */
+var F={asset:'Todos',dex:'Todas'};
+function chipRow(el,items,key){
+  el.innerHTML=items.map(function(it){return '<button type="button" class="chip" data-v="'+esc(it)+'" aria-pressed="'+(F[key]===it)+'">'+esc(it.replace('RWA (ações)','RWA'))+'</button>'}).join('');
+  el.onclick=function(e){ var b=e.target.closest('.chip'); if(!b) return; F[key]=b.getAttribute('data-v'); chipRow(el,items,key); renderPools(); };
+}
+function filtered(){
+  var minTvl=Number($('f-tvl').value), sort=$('f-sort').value;
+  var list=POOLS.filter(function(p){
+    return (F.asset==='Todos'||p.assets.indexOf(F.asset)>=0)&&(F.dex==='Todas'||p.dex===F.dex)&&p.tvl>=minTvl;
+  });
+  var k={apr:'apr',vt:'vt',tvl:'tvl',fees:'fees'}[sort];
+  return list.sort(function(a,b){return b[k]-a[k]});
+}
+function renderPools(){
+  var L=filtered();
+  if(!L.length){ $('p-tiles').innerHTML=''; $('p-table').innerHTML='<tbody><tr><td style="white-space:normal;padding:18px">Nenhuma pool com esses filtros. Troque o ativo, a DEX ou o TVL mínimo.</td></tr></tbody>'; return; }
+  var top=L.slice().sort(function(a,b){return b.apr-a.apr})[0];
+  var fees=L.reduce(function(s,p){return s+p.fees},0), tvl=L.reduce(function(s,p){return s+p.tvl},0);
+  $('p-tiles').innerHTML=
+    '<div class="met"><div class="ml2">Melhor APR real</div><div class="mv2 pos">'+pc(top.apr)+'</div><div class="mc">'+esc(top.pair)+' · '+esc(top.dex)+'</div></div>'+
+    '<div class="met"><div class="ml2">Pools listadas</div><div class="mv2 c2">'+L.length+'</div><div class="mc">de '+POOLS.length+' monitoradas</div></div>'+
+    '<div class="met"><div class="ml2">TVL somado</div><div class="mv2 wh">'+usdM(tvl)+'</div><div class="mc">nas pools filtradas</div></div>'+
+    '<div class="met"><div class="ml2">Fees 24h</div><div class="mv2 warn">'+usdM(fees)+'</div><div class="mc">APR médio ponderado '+pc(fees/tvl*365*100)+'</div></div>';
+  $('p-table').innerHTML='<thead><tr><th>#</th><th>PAR</th><th>DEX</th><th>REDE</th><th class="num">FEE</th><th class="num">TVL</th><th class="num">VOL 24H</th><th class="num">FEES 24H</th><th class="num">VOL/TVL</th><th class="num">APR REAL</th><th>STATUS</th></tr></thead><tbody>'+
+   L.map(function(p,i){
+     var s=status(p), low=p.tvl<2;
+     return '<tr><td class="'+rankCls(i)+'">'+String(i+1).padStart(2,'0')+'</td><td>'+pairHtml(p)+'</td><td class="dim">'+esc(p.dex)+'</td><td class="dim">'+esc(p.chain)+'</td><td class="num dim">'+nf(p.fee,2)+'%</td><td class="num">'+usdM(p.tvl)+'</td><td class="num">'+usdM(p.vol)+'</td><td class="num">'+usdM(p.fees)+'</td><td class="num '+(p.vt>=1?'pos':'dim')+'">'+nf(p.vt,2)+'x</td><td class="num '+rankCls(i)+'">'+pc(p.apr)+'</td><td><span class="b '+s[1]+'">'+s[0]+'</span>'+(low?' <span class="b br3">LIQ. BAIXA</span>':'')+'</td></tr>';
+   }).join('')+'</tbody>';
+}
+chipRow($('f-asset'),['Todos'].concat(ASSETS.map(function(a){return a==='RWA'?'RWA (ações)':a})),'asset');
+/* o valor guardado no filtro precisa ser o código do ativo */
+(function(){ var el=$('f-asset'); var orig=el.onclick; el.onclick=function(e){ var b=e.target.closest('.chip'); if(!b) return; var v=b.getAttribute('data-v'); F.asset=(v==='RWA (ações)')?'RWA':v; Array.prototype.forEach.call(el.children,function(c){ var cv=c.getAttribute('data-v'); c.setAttribute('aria-pressed',String((cv==='RWA (ações)'?'RWA':cv)===F.asset)); }); renderPools(); }; })();
+chipRow($('f-dex'),['Todas'].concat(DEXES),'dex');
+$('f-tvl').addEventListener('change',renderPools);
+$('f-sort').addEventListener('change',renderPools);
+
+/* ---------- HASH REPORT ---------- */
+var MONTHS=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+function dateStr(){ var d=new Date(); return String(d.getDate()).padStart(2,'0')+'.'+MONTHS[d.getMonth()]+'.'+d.getFullYear(); }
+function isoDate(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function byApr(a,b){return b.apr-a.apr}
+function bestOf(fn){ return POOLS.filter(fn).sort(byApr)[0]; }
+function lv(a,b){ return [Math.min(a,b),Math.max(a,b)]; }
+
+/* ---------- INDICADORES DE MERCADO (dados de exemplo) ---------- */
+var MKT={
+ fng:{v:28,d1:31,w1:35,m1:52},
+ stable:{total:312.4,c7:0.8,c30:2.1,top:[['USDT',187.2],['USDC',77.9],['USDS',9.4],['USDe',6.1],['PYUSD',3.9],['USD1',2.8]]},
+ chains:[['Solana',1.62,-4.1],['Ethereum',1.15,6.3],['Tron',0.92,1.2],['BSC',0.78,-2.5],['Base',0.61,9.8],['Hyperliquid',0.55,3.4]],
+ alt:{v:31,d1:30,w1:27,m1:22},
+ oi:{WBTC:{oi:58.4,c:1.8,f:0.008},ETH:{oi:31.2,c:-2.4,f:0.004},SOL:{oi:7.9,c:3.1,f:0.011},HYPE:{oi:2.6,c:5.7,f:0.019}},
+ liq:{WBTC:{k:[48,72,35,88,0,54,30,92,66],m:420},ETH:{k:[40,58,82,33,0,76,44,61,90],m:240},SOL:{k:[55,34,70,46,0,63,85,29,52],m:60}}
+};
+var LIQ_OFF=[-8,-6,-4,-2,0,2,4,6,8];
+var TICK={WBTC:'BTC',ETH:'ETH',SOL:'SOL',HYPE:'HYPE'};
+function fngInfo(v){ if(v<25) return ['MEDO EXTREMO','neg']; if(v<45) return ['MEDO','warn']; if(v<=55) return ['NEUTRO','dim']; if(v<75) return ['GANÂNCIA','pos']; return ['GANÂNCIA EXTREMA','pos']; }
+function altInfo(v){ if(v<=25) return ['BITCOIN SEASON','ba2','warn']; if(v>=75) return ['ALTCOIN SEASON','bg2','pos']; return ['TRANSIÇÃO','bd2','dim']; }
+function sgn(n,d){ return '<span class="'+(n>0?'pos':n<0?'neg':'dim')+'">'+(n>0?'+':'')+nf(n,d)+'%</span>'; }
+function srcTag(src){ return '<span class="b bd2" style="margin-left:auto">'+src+'</span><span class="b ba2">EXEMPLO</span>'; }
+function oiSum(){ var t=0; Object.keys(MKT.oi).forEach(function(k){t+=MKT.oi[k].oi}); return t; }
+
+function marketSections(){
+  var h='', f=MKT.fng, fi=fngInfo(f.v);
+
+  /* 02 fear & greed */
+  h+='<div class="sec"><div class="st c">02 — Fear &amp; Greed Index'+srcTag('COINGLASS')+'</div><div class="rcard">';
+  h+='<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="'+fi[1]+'" style="font-family:var(--f-display);font-size:34px;font-weight:900;line-height:1">'+nf(f.v,0)+'</span><span class="b '+(fi[1]==='neg'?'br3':fi[1]==='warn'?'ba2':fi[1]==='pos'?'bg2':'bd2')+'">'+fi[0]+'</span></div>';
+  h+='<div class="fng-bar"><i style="width:25%;background:#ff3355"></i><i style="width:20%;background:#ff8a00"></i><i style="width:10%;background:#7a90a2"></i><i style="width:20%;background:#66dd88"></i><i style="width:25%;background:#00ff88"></i><div class="fng-pin" style="left:'+Math.max(2,Math.min(98,f.v))+'%">'+nf(f.v,0)+'</div></div>';
+  h+='<div class="fng-lbl"><span>MEDO EXTREMO</span><span>NEUTRO</span><span>GANÂNCIA EXTREMA</span></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px">';
+  [['HOJE',f.v],['ONTEM',f.d1],['7 DIAS',f.w1],['30 DIAS',f.m1]].forEach(function(x){ var i=fngInfo(x[1]); h+='<div class="sc"><div class="sn">'+x[0]+'</div><div class="sr '+i[1]+'" style="font-size:14px">'+nf(x[1],0)+'</div><div style="font-size:9px;color:var(--muted);margin-top:3px">'+i[0]+'</div></div>'; });
+  h+='</div><div class="ib">Medo extremo costuma coincidir com preços descontados e liquidez de pools mais cara. Ganância extrema pede atenção redobrada com o tamanho do range.</div></div></div>';
+
+  /* 03 open interest */
+  var tot=oiSum();
+  h+='<div class="sec"><div class="st a">03 — Open Interest'+srcTag('COINGLASS')+'</div><div class="rcard"><table class="pt"><thead><tr><th>Ativo</th><th>OI</th><th>Var 24h</th><th>Funding</th><th>Leitura</th></tr></thead><tbody>';
+  Object.keys(MKT.oi).forEach(function(a){ var o=MKT.oi[a], rd=o.f>=0.015?['LONGS LOTADOS','br3']:o.f<0?['SHORTS LOTADOS','bc2']:(o.c>2?['OI SUBINDO','ba2']:['NEUTRO','bd2']);
+    h+='<tr><td class="a-'+a+'">'+TICK[a]+'</td><td class="wh">$'+nf(o.oi,1)+'B</td><td>'+sgn(o.c,1)+'</td><td class="'+(o.f>=0.015?'neg':o.f<0?'c2':'dim')+'">'+nf(o.f,3)+'%</td><td><span class="b '+rd[1]+'">'+rd[0]+'</span></td></tr>'; });
+  h+='<tr><td class="dim">TOTAL</td><td class="wh">$'+nf(tot,1)+'B</td><td></td><td></td><td></td></tr></tbody></table><div class="ib">Funding por 8h. OI crescendo com funding alto indica alavancagem vendida no topo: mais combustível para liquidações em cascata nos dois sentidos.</div></div></div>';
+
+  /* 04 heatmap de liquidação */
+  h+='<div class="sec"><div class="st">04 — Liquidation Heatmap'+srcTag('COINGLASS')+'</div><div class="rcard">';
+  h+='<div class="leg"><span><i style="background:rgba(255,51,85,.7)"></i>Abaixo do preço: liquidação de longs</span><span><i style="background:rgba(0,255,136,.6)"></i>Acima do preço: liquidação de shorts</span></div>';
+  ['WBTC','ETH','SOL'].forEach(function(a){
+    var q=params[a], L=MKT.liq[a], mx=0, mi=0;
+    L.k.forEach(function(v,i){ if(v>mx){mx=v;mi=i;} });
+    h+='<div class="sep">'+TICK[a]+' // PREÇO '+px(q.p)+'</div><div class="hm"><div class="hm-in"><div class="hm-row">';
+    LIQ_OFF.forEach(function(o,i){
+      if(o===0){ h+='<div class="hm-c now">AGORA<small>'+px(q.p)+'</small></div>'; return; }
+      var al=(0.08+0.72*L.k[i]/100).toFixed(2), col=o<0?'255,51,85':'0,255,136', m=L.k[i]/100*L.m;
+      h+='<div class="hm-c" style="background:rgba('+col+','+al+');'+(i===mi?'border-color:#fff;':'')+'">$'+nf(m,0)+'M<small>'+px(q.p*(1+o/100))+'</small></div>';
+    });
+    var mm=L.k[mi]/100*L.m;
+    h+='</div></div></div><div style="font-size:11px;color:var(--muted);font-family:var(--f-mono);margin-bottom:6px">Maior cluster: '+px(q.p*(1+LIQ_OFF[mi]/100))+' ('+(LIQ_OFF[mi]>0?'+':'')+LIQ_OFF[mi]+'%), cerca de $'+nf(mm,0)+'M em liquidações de '+(LIQ_OFF[mi]<0?'longs':'shorts')+'.</div>';
+  });
+  h+='<div class="ib">Os clusters funcionam como ímãs de preço. Um range de liquidez com borda perto de um cluster grande tem mais chance de ser atravessado de forma rápida.</div></div></div>';
+
+  /* 05 stablecoins */
+  var S=MKT.stable, tops=S.top.slice().sort(function(a,b){return b[1]-a[1]}), sumTop=tops.reduce(function(s,x){return s+x[1]},0), rows=tops.map(function(x){return {k:x[0],v:x[1]}});
+  if(S.total>sumTop) rows.push({k:'Outras',v:S.total-sumTop});
+  h+='<div class="sec"><div class="st c">05 — Market Cap de Stablecoins'+srcTag('DEFILLAMA')+'</div><div class="rcard">';
+  h+='<div class="sc3"><div class="sc"><div class="sn">MARKET CAP</div><div class="sr wh" style="font-size:14px">$'+nf(S.total,1)+'B</div></div><div class="sc"><div class="sn">VAR 7D</div><div class="sr" style="font-size:14px">'+sgn(S.c7,1)+'</div></div><div class="sc"><div class="sn">VAR 30D</div><div class="sr" style="font-size:14px">'+sgn(S.c30,1)+'</div></div></div>';
+  h+=rows.map(function(r){ var w=S.total?r.v/S.total*100:0; return '<div class="cr"><div class="cn">'+esc(r.k)+'</div><div class="ct"><div class="cf" style="width:'+Math.min(100,w).toFixed(1)+'%;background:'+(r.k==='USDT'?'var(--green)':r.k==='USDC'?'var(--blue)':'var(--cyan)')+'"></div></div><div class="cv2">$'+nf(r.v,1)+'B · '+nf(w,1)+'%</div></div>'; }).join('');
+  h+='<div class="ib">Stablecoins em expansão sinalizam capital novo chegando ao mercado. Contração indica saída de liquidez para fora do cripto.</div></div></div>';
+
+  /* 06 altcoin season */
+  var A=MKT.alt, ai=altInfo(A.v);
+  h+='<div class="sec"><div class="st p">06 — Altcoin Season Index'+srcTag('BLOCKCHAINCENTER')+'</div><div class="rcard">';
+  h+='<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="'+ai[2]+'" style="font-family:var(--f-display);font-size:34px;font-weight:900;line-height:1">'+nf(A.v,0)+'</span><span class="b '+ai[1]+'">'+ai[0]+'</span><span class="msg">% das 50 maiores altcoins superaram o BTC nos últimos 90 dias</span></div>';
+  h+='<div class="alt-bar"><i style="width:25%;background:#ffaa00"></i><i style="width:50%;background:#7a90a2"></i><i style="width:25%;background:#aa55ff"></i><div class="alt-pin" style="left:'+Math.max(2,Math.min(98,A.v))+'%">'+nf(A.v,0)+'</div></div>';
+  h+='<div class="fng-lbl"><span>BITCOIN SEASON (≤25)</span><span>TRANSIÇÃO</span><span>ALTCOIN SEASON (≥75)</span></div>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px">';
+  [['HOJE',A.v],['ONTEM',A.d1],['7 DIAS',A.w1],['30 DIAS',A.m1]].forEach(function(x){ var i=altInfo(x[1]); h+='<div class="sc"><div class="sn">'+x[0]+'</div><div class="sr '+i[2]+'" style="font-size:14px">'+nf(x[1],0)+'</div><div style="font-size:9px;color:var(--muted);margin-top:3px">'+i[0]+'</div></div>'; });
+  h+='</div><div class="ib">Índice abaixo de 25 indica que o BTC domina e pools com altcoins sofrem mais com a queda relativa do preço. Acima de 75, as altcoins lideram e o risco de impermanent loss em pares com BTC tende a crescer.</div></div></div>';
+
+  /* 07 top chains por fees */
+  var C=MKT.chains.slice().sort(function(a,b){return b[1]-a[1]}), ct=C.reduce(function(s,x){return s+x[1]},0);
+  h+='<div class="sec"><div class="st">07 — Top Chains por Fees (24h)'+srcTag('ARTEMIS')+'</div><div class="rcard"><table class="pt"><thead><tr><th>Rank</th><th>Chain</th><th>Fees 24h</th><th>Var 7d</th><th>Share</th></tr></thead><tbody>';
+  C.forEach(function(c,i){ h+='<tr><td class="'+rankCls(i)+'" style="font-family:var(--f-display)">'+String(i+1).padStart(2,'0')+'</td><td class="wh">'+esc(c[0])+'</td><td>'+usdM(c[1])+'</td><td>'+sgn(c[2],1)+'</td><td class="dim">'+nf(c[1]/ct*100,1)+'%</td></tr>'; });
+  h+='</tbody></table><div class="ib">Fees pagas por usuários mostram onde há demanda real por blockspace. Share calculado entre as chains listadas.</div></div></div>';
+  return h;
+}
+
+function buildReport(){
+  var ranked=POOLS.slice().sort(byApr), top=ranked[0];
+  var fees=POOLS.reduce(function(s,p){return s+p.fees},0);
+  var low=POOLS.filter(function(p){return p.tvl<2}).length;
+  var active=POOLS.filter(function(p){return p.vt>=1}).length;
+  var bestRwa=bestOf(function(p){return p.assets[0]==='RWA'});
+  var h='';
+  h+='<div class="hdr"><div class="hdr-top"><div><div class="logo-punk">⬡ DeFi.Punks™</div><div class="logo-hash">HASH <span>REPORT</span></div><div class="logo-sub">Análise institucional de mercado cripto</div><div class="logo-date">'+dateStr()+' // Edição Diária</div></div><div class="hdr-neo">NEO™ ANALYST</div></div></div>';
+  h+='<div class="ab g first"><div class="ad"></div><div class="at">⬡ MELHOR POOL: '+esc(top.pair)+' · '+esc(top.dex.toUpperCase())+' // APR REAL '+pc(top.apr)+' // VOL/TVL '+nf(top.vt,2)+'x</div></div>';
+  h+='<div class="ab w"><div class="ad"></div><div class="at">'+POOLS.length+' POOLS EM 4 DEXs // FEES 24H '+usdM(fees)+' // '+active+' POOLS COM VOL/TVL ACIMA DE 1x</div></div>';
+  if(low) h+='<div class="ab r2"><div class="ad"></div><div class="at">LIQUIDEZ BAIXA (TVL &lt; $2M) EM '+low+' POOLS — ATENÇÃO AO SLIPPAGE E AO RISCO DE RANGE</div></div>';
+
+  /* 01 resumo */
+  h+='<div class="sec"><div class="st c">01 — Executive Summary</div><div class="rcard exec">';
+  h+='O mercado está em <strong>'+fngInfo(MKT.fng.v)[0].toLowerCase()+'</strong> (Fear &amp; Greed '+nf(MKT.fng.v,0)+'), com open interest de $'+nf(oiSum(),1)+'B e stablecoins em $'+nf(MKT.stable.total,1)+'B. O Altcoin Season Index está em '+nf(MKT.alt.v,0)+' ('+altInfo(MKT.alt.v)[0].toLowerCase()+'). ';
+  h+='A pool com maior <strong>APR real</strong> do dia é <strong>'+esc(top.pair)+'</strong> na '+esc(top.dex)+' ('+esc(top.chain)+'), com '+pc(top.apr)+' ao ano e Vol/TVL de '+nf(top.vt,2)+'x. ';
+  var perDex=DEXES.map(function(d){var b=bestOf(function(p){return p.dex===d}); return esc(d)+' ('+esc(b.pair)+' '+pc(b.apr)+')';});
+  h+='Melhor pool por DEX: '+perDex.join(', ')+'. ';
+  if(bestRwa) h+='Entre as <strong>ações tokenizadas</strong>, a melhor é '+esc(bestRwa.pair)+' na '+esc(bestRwa.dex)+' com '+pc(bestRwa.apr)+', mas com TVL de apenas '+usdM(bestRwa.tvl)+'.';
+  h+='</div></div>';
+
+  h+=marketSections();
+
+  /* 02 ranking */
+  h+='<div class="sec"><div class="st">08 — Real APR Ranking™</div><div class="rcard"><table class="pt"><thead><tr><th>Rank</th><th>Pool</th><th>DEX</th><th>APR Real</th><th>Vol/TVL</th><th>Status</th></tr></thead><tbody>';
+  ranked.slice(0,8).forEach(function(p,i){ var s=status(p);
+    h+='<tr><td class="'+rankCls(i)+'" style="font-family:var(--f-display)">'+String(i+1).padStart(2,'0')+'</td><td>'+pairHtml(p)+'</td><td class="dim">'+esc(p.dex)+'</td><td class="'+rankCls(i)+'">'+pc(p.apr)+'</td><td class="'+(p.vt>=1?'pos':'dim')+'">'+nf(p.vt,2)+'x</td><td><span class="b '+s[1]+'">'+s[0]+'</span></td></tr>'; });
+  h+='</tbody></table><div class="ib g">⬡ Fórmula: <span class="c2">Real APR = (Fees 24h ÷ TVL) × 365</span>, com Fees 24h = Volume 24h × taxa da pool.</div></div></div>';
+
+  /* 03 por DEX */
+  h+='<div class="sec"><div class="st">09 — Melhor Pool por DEX</div><div class="rcard"><table class="pt"><thead><tr><th>DEX</th><th>Rede</th><th>Pool</th><th>TVL</th><th>Vol 24h</th><th>APR</th></tr></thead><tbody>';
+  DEXES.forEach(function(d){ var b=bestOf(function(p){return p.dex===d});
+    h+='<tr><td class="wh">'+esc(d)+'</td><td class="dim">'+esc(b.chain)+'</td><td>'+pairHtml(b)+'</td><td>'+usdM(b.tvl)+'</td><td>'+usdM(b.vol)+'</td><td class="pos">'+pc(b.apr)+'</td></tr>'; });
+  h+='</tbody></table></div></div>';
+
+  /* 04 por ativo */
+  h+='<div class="sec"><div class="st">10 — Melhor Pool por Ativo</div><div class="rcard"><table class="pt"><thead><tr><th>Ativo</th><th>Pool</th><th>DEX</th><th>TVL</th><th>APR</th><th>Vol/TVL</th></tr></thead><tbody>';
+  ASSETS.forEach(function(a){ var b=bestOf(function(p){return p.assets.indexOf(a)>=0});
+    h+='<tr><td class="a-'+a+'">'+esc(a)+'</td><td>'+esc(b.pair)+'</td><td class="dim">'+esc(b.dex)+'</td><td>'+usdM(b.tvl)+'</td><td class="pos">'+pc(b.apr)+'</td><td class="'+(b.vt>=1?'pos':'dim')+'">'+nf(b.vt,2)+'x</td></tr>'; });
+  h+='</tbody></table></div></div>';
+
+  /* 05 RWA */
+  var rwa=POOLS.filter(function(p){return p.assets[0]==='RWA'}).sort(byApr);
+  h+='<div class="sec"><div class="st p">11 — Ações Tokenizadas (RWA)</div><div class="rcard"><table class="pt"><thead><tr><th>Pool</th><th>DEX</th><th>TVL</th><th>Vol 24h</th><th>APR</th><th>Liquidez</th></tr></thead><tbody>';
+  rwa.forEach(function(p){ var thin=p.tvl<2;
+    h+='<tr><td class="a-RWA">'+esc(p.pair)+'</td><td class="dim">'+esc(p.dex)+'</td><td>'+usdM(p.tvl)+'</td><td>'+usdM(p.vol)+'</td><td class="pos">'+pc(p.apr)+'</td><td><span class="b '+(thin?'br3':'bg2')+'">'+(thin?'BAIXA':'OK')+'</span></td></tr>'; });
+  h+='</tbody></table><div class="ib">Ações tokenizadas negociam fora do horário do mercado tradicional, o que pode abrir gaps de preço na abertura e deixar o LP exposto a arbitragem.</div></div></div>';
+
+  /* 06 cenários de range */
+  h+='<div class="sec"><div class="st">12 — Cenários de Range</div>';
+  ['WBTC','ETH','SOL','HYPE'].forEach(function(a){
+    var pool=bestOf(function(p){return p.primary===a&&p.assets.length===1})||bestOf(function(p){return p.assets.indexOf(a)>=0}); var q=params[a];
+    var C=lv(q.m1200,q.m100), M=lv(q.m50,q.m100), A=lv(q.m21,q.m100);
+    function box(name,r,lbl,mid){ var ok=q.p>=r[0]&&q.p<=r[1];
+      return '<div class="sc"'+(mid?' style="border-color:var(--amber)"':'')+'><div class="sn"'+(mid?' style="color:var(--amber)"':'')+'>'+name+'</div><div class="sr"'+(mid?' style="color:var(--amber)"':'')+'>'+px(r[0])+'</div><div class="sr"'+(mid?' style="color:var(--amber)"':'')+'>— '+px(r[1])+'</div><div style="font-size:9px;color:var(--muted);margin-top:4px">'+lbl+'</div><div style="font-size:10px;margin-top:3px" class="'+(ok?'pos':'neg')+'">'+(ok?'preço dentro':'preço fora')+'</div></div>'; }
+    h+='<div class="sep">'+esc(a)+' — '+esc(pool.pair)+' ('+esc(pool.dex.toUpperCase())+') // PREÇO '+px(q.p)+' // APR '+pc(pool.apr)+'</div><div class="sc3">'+box('CONSERVADOR',C,'MM 1200 → MM 100',false)+box('MODERADO',M,'MM 50 → MM 100',true)+box('AGRESSIVO',A,'MM 21 → MM 100',false)+'</div>';
+  });
+  h+='</div>';
+
+  h+='<div class="ft"><div>DeFi.Punks™ HASH REPORT — EDIÇÃO DIÁRIA // '+dateStr()+'</div><div>FONTES: UNISWAP · RAYDIUM · PROJECTX · METEORA · DEFILLAMA · ARTEMIS · COINGLASS · BLOCKCHAINCENTER // DADOS DE EXEMPLO NESTE PROTÓTIPO</div><div>ESTE RELATÓRIO É EXCLUSIVAMENTE EDUCACIONAL. NÃO CONSTITUI RECOMENDAÇÃO DE INVESTIMENTO.</div><div>NENHUMA GARANTIA DE LUCROS. MERCADOS CRYPTO ENVOLVEM RISCO SUBSTANCIAL DE PERDA.</div><div class="ns">⬡ NEO™ ANALYST // DeFi.Punks™</div></div>';
+  return h;
+}
+function renderReport(){ $('report').innerHTML=buildReport(); }
+
+/* formulário de parâmetros */
+(function(){
+  var g=$('pgrid'), keys=['p','m21','m50','m100','m1200'], labels=['PREÇO','MM 21','MM 50','MM 100','MM 1200'];
+  var h='<div class="h"></div>'+labels.map(function(l){return '<div class="h">'+l+'</div>'}).join('');
+  ['WBTC','ETH','SOL','HYPE'].forEach(function(a){
+    h+='<div class="a-'+a+'" style="font-family:var(--f-mono);font-size:12px">'+a+'</div>'+keys.map(function(k){return '<input type="number" step="any" min="0" id="pr-'+a+'-'+k+'" data-a="'+a+'" data-k="'+k+'" value="'+params[a][k]+'" aria-label="'+a+' '+k+'">'}).join('');
+  });
+  g.innerHTML=h;
+  g.addEventListener('input',function(e){ var t=e.target; if(!t.dataset.a) return; var v=parseFloat(t.value); if(!(v>0)) return; params[t.dataset.a][t.dataset.k]=v; renderReport(); if(lastAddr) renderWallet(lastAddr); });
+})();
+(function(){
+  var spec=[['Fear & Greed hoje','fng.v'],['Fear & Greed ontem','fng.d1'],['Fear & Greed 7 dias','fng.w1'],['Fear & Greed 30 dias','fng.m1'],['Stablecoins mcap (US$ B)','stable.total'],['Stablecoins var 7d (%)','stable.c7'],['Stablecoins var 30d (%)','stable.c30'],['Altcoin Season hoje','alt.v'],['Altcoin Season ontem','alt.d1'],['Altcoin Season 7 dias','alt.w1'],['Altcoin Season 30 dias','alt.m1']];
+  ['WBTC','ETH','SOL','HYPE'].forEach(function(a){ spec.push(['OI '+TICK[a]+' (US$ B)','oi.'+a+'.oi'],['OI '+TICK[a]+' var 24h (%)','oi.'+a+'.c'],['Funding '+TICK[a]+' (% 8h)','oi.'+a+'.f']); });
+  function get(path){ return path.split('.').reduce(function(o,k){return o[k]},MKT); }
+  function set(path,v){ var k=path.split('.'), l=k.pop(); k.reduce(function(o,x){return o[x]},MKT)[l]=v; }
+  var g=$('mgrid');
+  g.innerHTML=spec.map(function(s){ return '<div><label>'+esc(s[0])+'</label><input type="number" step="any" data-path="'+s[1]+'" value="'+get(s[1])+'" aria-label="'+esc(s[0])+'"></div>'; }).join('');
+  g.addEventListener('input',function(e){ var t=e.target, p=t.getAttribute('data-path'); if(!p) return; var v=parseFloat(t.value); if(!isFinite(v)) return; if(p.indexOf('fng.')===0||p.indexOf('alt.')===0) v=Math.max(0,Math.min(100,v)); if(/\.(oi|total)$/.test(p)&&v<=0) return; set(p,v); renderReport(); });
+})();
+$('b-gen').addEventListener('click',function(){ renderReport(); $('r-msg').textContent='Relatório gerado com os dados atuais da tabela.'; });
+$('b-dl').addEventListener('click',function(){
+  var msg=$('r-msg'); msg.textContent='';
+  var css=Array.prototype.map.call(document.querySelectorAll('style'),function(s){return s.textContent}).join('\n');
+  var html='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>DeFi.Punks Hash Report — '+dateStr()+'</title><link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="report">'+buildReport()+'</div></body></html>';
+  var c=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null);
+  Promise.resolve(c).then(function(d){
+    if(!d){ var bl=new Blob([html],{type:'text/html'}), u=URL.createObjectURL(bl), l=document.createElement('a'); l.href=u; l.download='HASH_report_Defi_Punks_'+isoDate()+'.html'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){URL.revokeObjectURL(u)},1000); msg.textContent='Arquivo baixado.'; return; }
+    return d.save({filename:'HASH_report_Defi_Punks_'+isoDate()+'.html',data:html}).then(function(){ msg.textContent='Arquivo salvo.'; });
+  }).catch(function(err){ msg.textContent=(err&&err.code==='declined')?'Download cancelado.':'Não foi possível salvar o arquivo.'; });
+});
+
+/* ---------- CARTEIRA ---------- */
+var lastAddr=null;
+var EX_EVM='0x9f3a1c2e7b4d5086a1b2c3d4e5f60718293a4b5c';
+var EX_SOL='9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
+function detect(a){
+  if(/^0x[a-fA-F0-9]{40}$/.test(a)) return 'evm';
+  if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a)) return 'sol';
+  return null;
+}
+function seeded(str){
+  var h=1779033703^str.length;
+  for(var i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+  var s=(h^(h>>>16))>>>0;
+  return function(){ s|=0; s=s+0x6D2B79F5|0; var t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
+}
+var HOLD={
+ Ethereum:[['ETH','ETH'],['WBTC','WBTC'],['USDC','USD'],['NVDAon','RWA']],
+ HyperEVM:[['HYPE','HYPE'],['UBTC','WBTC'],['USDT0','USD']],
+ Solana:[['SOL','SOL'],['cbBTC','WBTC'],['USDC','USD'],['NVDAx','RWA'],['TSLAx','RWA']]
+};
+function symPx(sym){ return (sym==='USDC'||sym==='USDT0')?1:tokenPx(sym); }
+var CGROUP={ETH:'ETH',WBTC:'WBTC',SOL:'SOL',HYPE:'HYPE',RWA:'RWA',USD:'Stablecoins'};
+var CCOL={ETH:'var(--cyan)',WBTC:'var(--amber)',SOL:'var(--green)',HYPE:'var(--blue)',RWA:'var(--purple)',Stablecoins:'var(--muted)',Ethereum:'var(--cyan)',HyperEVM:'var(--blue)',Solana:'var(--green)'};
+
+function buildWallet(addr,type){
+  var rng=seeded(addr+'|'+type);
+  var chains=type==='evm'?['Ethereum','HyperEVM']:['Solana'];
+  var holds=[], lps=[];
+  chains.forEach(function(ch){
+    HOLD[ch].forEach(function(t){
+      if(rng()<0.25 && t[1]!=='USD' && t[0]!==HOLD[ch][0][0]) return;
+      var base=t[1]==='USD'?(300+rng()*6000):(t[1]==='RWA'?(200+rng()*4000):(500+rng()*22000));
+      holds.push({chain:ch,sym:t[0],grp:t[1],usd:base});
+    });
+  });
+  var cand=POOLS.filter(function(p){return chains.indexOf(p.chain)>=0});
+  var n=Math.min(cand.length,2+Math.floor(rng()*3));
+  var used={};
+  for(var i=0;i<n;i++){
+    var p=cand[Math.floor(rng()*cand.length)], key=p.dex+p.pair; if(used[key]){ continue; } used[key]=1;
+    var val=800+rng()*38000, inR=rng()>0.3, w=p.assets[0]==='RWA'?0.12:0.08+rng()*0.14, pr=tokenPx(p.px);
+    var age=3+rng()*20;
+    lps.push({pool:p,usd:val,inRange:inR,lo:pr*(1-w*(0.8+rng()*0.4)),hi:pr*(1+w*(0.8+rng()*0.4)),
+      fees:val*(p.apr/100/365)*age*(inR?1:0.35),apr:inR?p.apr:0});
+  }
+  return {chains:chains,holds:holds,lps:lps};
+}
+function bars(rows,total){
+  return rows.map(function(r){ var w=total?r.v/total*100:0;
+    return '<div class="cr"><div class="cn">'+esc(r.k)+'</div><div class="ct"><div class="cf" style="width:'+w.toFixed(1)+'%;background:'+(CCOL[r.k]||'var(--cyan)')+'"></div></div><div class="cv2">'+usd(r.v)+' · '+nf(w,1)+'%</div></div>'; }).join('');
+}
+function renderWallet(addr){
+  var type=detect(addr); if(!type) return;
+  var W=buildWallet(addr,type);
+  var hold=W.holds.reduce(function(s,x){return s+x.usd},0), lp=W.lps.reduce(function(s,x){return s+x.usd},0), fees=W.lps.reduce(function(s,x){return s+x.fees},0);
+  var total=hold+lp, wApr=lp?W.lps.reduce(function(s,x){return s+x.apr*x.usd},0)/lp:0;
+  var out=W.lps.filter(function(x){return !x.inRange});
+  var short=addr.slice(0,6)+'…'+addr.slice(-4);
+  var h='<div class="sh" style="color:var(--cyan)">CARTEIRA '+esc(short)+' <span class="b bc2">'+(type==='evm'?'EVM: ETHEREUM + HYPEREVM':'SOLANA')+'</span> <span class="b ba2">EXEMPLO</span></div>';
+  if(out.length) h+='<div class="stamp" style="margin:0 0 12px;background:#15060a;border-color:#5a1020;color:var(--red)"><i style="background:var(--red)"></i><span>'+out.length+' posição(ões) de liquidez FORA DO RANGE: sem gerar fees até o preço voltar ou o range ser ajustado.</span></div>';
+  h+='<div class="tiles"><div class="met"><div class="ml2">Patrimônio total</div><div class="mv2 wh">'+usd(total)+'</div></div><div class="met"><div class="ml2">Em hold</div><div class="mv2 c2">'+usd(hold)+'</div><div class="mc">'+nf(hold/total*100,1)+'% do total</div></div><div class="met"><div class="ml2">Em liquidez</div><div class="mv2" style="color:var(--purple)">'+usd(lp)+'</div><div class="mc">'+W.lps.length+' posições</div></div><div class="met"><div class="ml2">Fees a coletar</div><div class="mv2 pos">'+usd(fees)+'</div></div><div class="met"><div class="ml2">APR médio das LPs</div><div class="mv2 warn">'+pc(wApr)+'</div><div class="mc">ponderado por valor</div></div></div>';
+
+  var byChain={}, byGrp={};
+  W.holds.forEach(function(x){ byChain[x.chain]=(byChain[x.chain]||0)+x.usd; var g=CGROUP[x.grp]; byGrp[g]=(byGrp[g]||0)+x.usd; });
+  W.lps.forEach(function(x){ byChain[x.pool.chain]=(byChain[x.pool.chain]||0)+x.usd; var g=x.pool.assets[0]==='RWA'?'RWA':x.pool.assets[0]; byGrp[g]=(byGrp[g]||0)+x.usd*0.5; byGrp.Stablecoins=(byGrp.Stablecoins||0)+x.usd*0.5; });
+  function rows(o){return Object.keys(o).map(function(k){return {k:k,v:o[k]}}).sort(function(a,b){return b.v-a.v})}
+  h+='<div class="cols2"><div class="card"><div class="ml2" style="text-align:left">Por rede</div>'+bars(rows(byChain),total)+'</div><div class="card"><div class="ml2" style="text-align:left">Por ativo (hold + metade de cada LP)</div>'+bars(rows(byGrp),total)+'</div></div>';
+
+  h+='<div class="sh">ATIVOS EM HOLD</div><div class="scroll"><table class="pt"><thead><tr><th>REDE</th><th>TOKEN</th><th class="num">QUANTIDADE</th><th class="num">PREÇO</th><th class="num">VALOR</th><th class="num">%</th></tr></thead><tbody>'+
+    W.holds.slice().sort(function(a,b){return b.usd-a.usd}).map(function(x){ var p=symPx(x.sym);
+      return '<tr><td class="dim">'+esc(x.chain)+'</td><td class="a-'+(x.grp==='USD'?'':x.grp)+'">'+esc(x.sym)+'</td><td class="num">'+nf(x.usd/p,p>=1000?4:p>=10?2:p>=1?2:2)+'</td><td class="num dim">'+px(p)+'</td><td class="num wh">'+usd(x.usd)+'</td><td class="num">'+nf(x.usd/total*100,1)+'%</td></tr>'; }).join('')+'</tbody></table></div>';
+
+  h+='<div class="sh" style="color:var(--purple)">POSIÇÕES DE LIQUIDEZ</div><div class="scroll"><table class="pt" style="min-width:820px"><thead><tr><th>DEX</th><th>POOL</th><th>REDE</th><th class="num">RANGE</th><th>STATUS</th><th class="num">VALOR</th><th class="num">FEES PENDENTES</th><th class="num">APR EST.</th></tr></thead><tbody>'+
+    W.lps.map(function(x){ var p=x.pool;
+      return '<tr><td class="wh">'+esc(p.dex)+'</td><td>'+pairHtml(p)+'</td><td class="dim">'+esc(p.chain)+'</td><td class="num dim">'+px(x.lo)+' — '+px(x.hi)+'</td><td><span class="b '+(x.inRange?'bg2':'br3')+'">'+(x.inRange?'EM RANGE':'FORA DO RANGE')+'</span></td><td class="num wh">'+usd(x.usd)+'</td><td class="num pos">'+usd(x.fees)+'</td><td class="num '+(x.inRange?'warn':'dim')+'">'+pc(x.apr)+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    '<p class="note">Estes números são gerados a partir do endereço apenas para demonstrar o layout. Na versão conectada, cada linha virá da leitura real da carteira nas redes Ethereum, HyperEVM e Solana.</p>';
+  $('w-out').innerHTML=h;
+}
+function loadRecent(){ try{ return JSON.parse(localStorage.getItem('dp-wallets')||'[]').filter(function(a){return typeof a==='string'&&detect(a)}); }catch(e){ return []; } }
+function saveRecent(a){ try{ var l=loadRecent().filter(function(x){return x!==a}); l.unshift(a); localStorage.setItem('dp-wallets',JSON.stringify(l.slice(0,6))); }catch(e){} }
+function renderRecent(){
+  var l=loadRecent(), el=$('w-recent');
+  el.innerHTML=l.length?'<span class="lbl" style="font-family:var(--f-mono);font-size:10px;color:var(--muted);align-self:center;letter-spacing:1.5px">RECENTES</span>'+l.map(function(a){return '<button type="button" class="chip" data-a="'+esc(a)+'">'+esc(a.slice(0,6)+'…'+a.slice(-4))+'</button>'}).join(''):'';
+}
+function track(addr){
+  addr=addr.trim(); $('w-err').textContent='';
+  if(!detect(addr)){ $('w-err').textContent='Endereço inválido. Use um endereço 0x com 40 caracteres (Ethereum/HyperEVM) ou um endereço Solana de 32 a 44 caracteres.'; return; }
+  $('w-addr').value=addr; lastAddr=addr; saveRecent(addr); renderRecent(); renderWallet(addr);
+}
+$('w-form').addEventListener('submit',function(e){ e.preventDefault(); track($('w-addr').value); });
+$('w-recent').addEventListener('click',function(e){ var b=e.target.closest('.chip'); if(b&&b.dataset.a) track(b.dataset.a); });
+$('ex-evm').addEventListener('click',function(){ track(EX_EVM); });
+$('ex-sol').addEventListener('click',function(){ track(EX_SOL); });
+
+/* ---------- início ---------- */
+renderPools(); renderReport(); renderRecent(); track(EX_EVM);
+showTab(location.hash.slice(1));
+})();
+</script>
+
+</body></html>
